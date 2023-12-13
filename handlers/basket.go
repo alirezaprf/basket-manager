@@ -26,11 +26,17 @@ func create_basket(c echo.Context) error {
 	return default_error(c)
 }
 func update_basket(c echo.Context) error {
+	id := c.Param("id")
+	id = id + id
 	return default_error(c)
 }
 func get_my_basket(c echo.Context) error {
+	id := c.Param("id")
+	id = id + id
 	return default_error(c)
 }
 func delete_basket(c echo.Context) error {
+	id := c.Param("id")
+	id = id + id
 	return default_error(c)
 }
