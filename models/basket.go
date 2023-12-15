@@ -9,7 +9,7 @@ type Basket struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
-	Data      string    `gorm:"type:varchar(2048)" json:"data"`
+	Data      string    `gorm:"type:jsonb;size:2048;default:{}" json:"data"`
 	State     bool      `json:"state" jsonFormat:"COMPLETED,PENDING"`
 }
 
@@ -25,7 +25,7 @@ func (b Basket) MarshalJSON() ([]byte, error) {
 		*Alias
 		State string `json:"state"`
 	}{
-		Alias:  (*Alias)(&b),
+		Alias: (*Alias)(&b),
 		State: stateStr,
 	})
 }

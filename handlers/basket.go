@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"shoplist/db"
 	"shoplist/models"
@@ -12,6 +13,17 @@ import (
 
 func default_error(c echo.Context) error {
 	return c.String(http.StatusInternalServerError, "Something went wrong")
+}
+func invalid_json_error(c echo.Context) error {
+	return c.String(http.StatusBadRequest, "Invalid Json Object for data")
+}
+
+func isValidJSON(s string) bool {
+	if len(s) == 0 {
+		return true
+	}
+	var js json.RawMessage
+	return json.Unmarshal([]byte(s), &js) == nil
 }
 
 // BasketRouter os responsible to bind everey api endpoint related to /basket
@@ -37,6 +49,10 @@ func create_basket(c echo.Context) error {
 
 	c.Bind(&b)
 
+	if !isValidJSON(b.Data) {
+		return invalid_json_error(c)
+	}
+
 	err := db.CreateBasket(&b)
 	if err != nil {
 		return default_error(c)
@@ -56,6 +72,10 @@ func update_basket(c echo.Context) error {
 	b := models.Basket{}
 
 	c.Bind(&b)
+
+	if !isValidJSON(b.Data) {
+		return invalid_json_error(c)
+	}
 
 	b.ID = uint(id)
 
