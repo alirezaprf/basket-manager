@@ -2,6 +2,9 @@ package handlers
 
 import (
 	"net/http"
+	"shoplist/db"
+	"shoplist/models"
+	"strconv"
 
 	"github.com/labstack/echo/v4"
 )
@@ -20,10 +23,27 @@ func BasketRouter(router *echo.Echo) {
 }
 
 func get_baskets(c echo.Context) error {
-	return default_error(c)
+	baskets, err := db.GetBaskets()
+	if err != nil {
+		return c.String(http.StatusInternalServerError, err.Error())
+	}
+	return c.JSON(http.StatusOK, baskets)
+
 }
 func create_basket(c echo.Context) error {
-	return default_error(c)
+
+	b := models.Basket{}
+
+	c.Bind(&b)
+
+	err := db.CreateBasket(&b)
+	if err != nil {
+		return default_error(c)
+	}
+	return c.JSON(http.StatusOK, map[string]interface{}{
+		"id": b.ID,
+	})
+
 }
 func update_basket(c echo.Context) error {
 	id := c.Param("id")
@@ -36,7 +56,21 @@ func get_my_basket(c echo.Context) error {
 	return default_error(c)
 }
 func delete_basket(c echo.Context) error {
-	id := c.Param("id")
-	id = id + id
-	return default_error(c)
+	id_param := c.Param("id")
+	id, err := strconv.ParseUint(id_param, 10, 64)
+
+	if err != nil{
+		return c.String(http.StatusBadRequest , "Param Id is missing/invalid")
+	}
+	b := models.Basket{
+		ID: uint(id),
+	}
+	deleted , err := db.DeleteBasket(&b)
+	if err != nil {
+		return default_error(c)
+	}
+	return c.JSON(http.StatusOK, map[string]interface{}{
+		"id": id,
+		"deleted" : deleted,
+	})
 }
