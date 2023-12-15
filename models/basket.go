@@ -13,17 +13,37 @@ type Basket struct {
 	State     bool      `json:"state" jsonFormat:"COMPLETED,PENDING"`
 }
 
-func (b *Basket) MarshalJSON() ([]byte, error) {
-	type Alias Basket
-	state := "PENDING"
+// MarshalJSON customizes the JSON marshaling for the Basket struct.
+func (b Basket) MarshalJSON() ([]byte, error) {
+	stateStr := "PENDING"
 	if b.State {
-		state = "COMPLETED"
+		stateStr = "COMPLETED"
 	}
+
+	type Alias Basket
 	return json.Marshal(&struct {
 		*Alias
 		State string `json:"state"`
 	}{
-		Alias:  (*Alias)(b),
-		State: state,
+		Alias:  (*Alias)(&b),
+		State: stateStr,
 	})
+}
+
+// UnmarshalJSON customizes the JSON unmarshaling for the Basket struct.
+func (b *Basket) UnmarshalJSON(data []byte) error {
+	type Alias Basket
+	aux := &struct {
+		State string `json:"state"`
+		*Alias
+	}{
+		Alias: (*Alias)(b),
+	}
+
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	b.State = aux.State == "COMPLETED"
+	return nil
 }

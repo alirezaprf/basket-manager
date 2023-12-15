@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/labstack/echo/v4"
+	"gorm.io/gorm"
 )
 
 func default_error(c echo.Context) error {
@@ -40,37 +41,75 @@ func create_basket(c echo.Context) error {
 	if err != nil {
 		return default_error(c)
 	}
-	return c.JSON(http.StatusOK, map[string]interface{}{
+	return c.JSON(http.StatusOK, map[string]any{
 		"id": b.ID,
 	})
 
 }
 func update_basket(c echo.Context) error {
-	id := c.Param("id")
-	id = id + id
-	return default_error(c)
+	id_param := c.Param("id")
+	id, err := strconv.ParseUint(id_param, 10, 64)
+
+	if err != nil {
+		return c.String(http.StatusBadRequest, "Param Id is missing/invalid")
+	}
+	b := models.Basket{}
+
+	c.Bind(&b)
+
+	b.ID = uint(id)
+
+	updated, err := db.UpdateBasket(&b, map[string]any{
+		"data":  b.Data,
+		"state": b.State,
+	})
+	if err != nil {
+		return default_error(c)
+	}
+	if !updated {
+		return c.String(http.StatusBadRequest, "Invalid ID / Completed Order")
+	}
+	return c.JSON(http.StatusOK, map[string]any{
+		"id":      id,
+		"updated": updated,
+		"data":    b,
+	})
+
 }
 func get_my_basket(c echo.Context) error {
-	id := c.Param("id")
-	id = id + id
-	return default_error(c)
+	id_param := c.Param("id")
+	id, err := strconv.ParseUint(id_param, 10, 64)
+
+	if err != nil {
+		return c.String(http.StatusBadRequest, "Param Id is missing/invalid")
+	}
+	b := models.Basket{ID: uint(id)}
+
+	err = db.Getbasket(&b)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return c.String(http.StatusNotFound, "Not Found")
+		}
+		return default_error(c)
+	}
+	return c.JSON(http.StatusOK, b)
 }
 func delete_basket(c echo.Context) error {
 	id_param := c.Param("id")
 	id, err := strconv.ParseUint(id_param, 10, 64)
 
-	if err != nil{
-		return c.String(http.StatusBadRequest , "Param Id is missing/invalid")
+	if err != nil {
+		return c.String(http.StatusBadRequest, "Param Id is missing/invalid")
 	}
 	b := models.Basket{
 		ID: uint(id),
 	}
-	deleted , err := db.DeleteBasket(&b)
+	deleted, err := db.DeleteBasket(&b)
 	if err != nil {
 		return default_error(c)
 	}
-	return c.JSON(http.StatusOK, map[string]interface{}{
-		"id": id,
-		"deleted" : deleted,
+	return c.JSON(http.StatusOK, map[string]any{
+		"id":      id,
+		"deleted": deleted,
 	})
 }

@@ -39,9 +39,17 @@ func GetBaskets() ([]models.Basket, error) {
 	result := db.Find(&baskets)
 	return baskets, result.Error
 }
+func Getbasket(b *models.Basket) error {
+	result := db.First(b)
+	return result.Error
+}
 
 func DeleteBasket(b *models.Basket) (bool, error) {
 	result := db.Delete(b)
 	return result.RowsAffected > 0, result.Error
 
+}
+func UpdateBasket(b *models.Basket, values any) (bool, error) {
+	result := db.Model(b).Where("state = ?", false).Updates(values)
+	return result.RowsAffected > 0, result.Error
 }
