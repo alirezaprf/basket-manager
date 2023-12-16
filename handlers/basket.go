@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"shoplist/db"
+	"shoplist/middlewares"
 	"shoplist/models"
 	"strconv"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/labstack/echo/v4"
 	"gorm.io/gorm"
 )
@@ -28,14 +30,23 @@ func isValidJSON(s string) bool {
 
 // BasketRouter os responsible to bind everey api endpoint related to /basket
 func BasketRouter(router *echo.Echo) {
-	router.GET("/basket/", get_baskets)         // returns a list of baskets
-	router.POST("/basket/", create_basket)      // creates a new basket
-	router.PATCH("/basket/:id", update_basket)  // updates the given basket
-	router.GET("/basket/:id", get_my_basket)    // reutrns the given basket
-	router.DELETE("/basket/:id", delete_basket) //deletes the given backset
+	basket_group := router.Group("/basket")
+
+	basket_group.Use(middlewares.JWTMiddleware)
+
+	basket_group.GET("/", get_baskets)         // returns a list of baskets
+	basket_group.POST("/", create_basket)      // creates a new basket
+	basket_group.PATCH("/:id", update_basket)  // updates the given basket
+	basket_group.GET("/:id", get_my_basket)    // reutrns the given basket
+	basket_group.DELETE("/:id", delete_basket) //deletes the given backset
 }
 
 func get_baskets(c echo.Context) error {
+	user := c.Get("user").(*jwt.Token)
+	claims := user.Claims.(*middlewares.JwtCustomClaim)
+	uid := claims.UserId
+	
+	return c.String(200, strconv.FormatUint(uint64(uid), 10))
 	baskets, err := db.GetBaskets()
 	if err != nil {
 		return c.String(http.StatusInternalServerError, err.Error())
@@ -133,3 +144,39 @@ func delete_basket(c echo.Context) error {
 		"deleted": deleted,
 	})
 }
+
+// func restricted(c echo.Context) error {
+// user := c.Get("user").(*jwt.Token)
+// claims := user.Claims.(*jwtCustomClaims)
+// uid := claims.UserId
+// 	return c.String(http.StatusOK, "Welcome ")
+// }
+
+// func main() {
+// 	e := echo.New()
+
+// 	// Middleware
+// 	e.Use(middleware.Logger())
+// 	e.Use(middleware.Recover())
+
+// 	// Login route
+// 	e.POST("/login", login)
+
+// 	// Unauthenticated route
+// 	e.GET("/", accessible)
+
+// 	// Restricted group
+// 	r := e.Group("/restricted")
+
+// 	// Configure middleware with the custom claims type
+// 	config := echojwt.Config{
+// 		NewClaimsFunc: func(c echo.Context) jwt.Claims {
+// 			return new(jwtCustomClaims)
+// 		},
+// 		SigningKey: []byte("secret"),
+// 	}
+// 	r.Use(echojwt.WithConfig(config))
+// 	r.GET("", restricted)
+
+// 	e.Logger.Fatal(e.Start(":1323"))
+// }

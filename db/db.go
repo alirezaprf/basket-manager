@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"shoplist/models"
 
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	glogger "gorm.io/gorm/logger"
@@ -24,11 +25,36 @@ func Init() {
 	}
 	fmt.Println("DB Connected Succesfuly")
 
+	if err := db.AutoMigrate(&models.User{}); err != nil {
+		panic("User Migration Failed")
+	}
+
 	if err := db.AutoMigrate(&models.Basket{}); err != nil {
-		fmt.Println("Migration Failed")
+		fmt.Println("Basket Migration Failed")
 	}
 }
+func CrateUser(u *models.User) error {
+	result := db.Create(u)
+	return result.Error
+}
+func ValidateUser(username, password string ,user *models.User) (bool, error) {
+	// Retrieve the user by username
+	result := db.Where("username = ?", username).First(user)
+	if result.Error != nil {
+		// Handle error (user not found or other issues)
+		return false, result.Error
+	}
 
+	// Compare the hashed password with the input password
+	err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
+	if err != nil {
+		// Passwords do not match
+		return false, nil
+	}
+
+	// Valid username and password
+	return true, nil
+}
 func CreateBasket(b *models.Basket) error {
 	result := db.Create(b)
 	return result.Error

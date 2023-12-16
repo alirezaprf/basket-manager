@@ -5,12 +5,14 @@ import (
 	"time"
 )
 
+
 type Basket struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	Data      string    `gorm:"type:jsonb;size:2048;default:{}" json:"data"`
 	State     bool      `json:"state" jsonFormat:"COMPLETED,PENDING"`
+	User      User      //`json:"-"`
 }
 
 // MarshalJSON customizes the JSON marshaling for the Basket struct.
