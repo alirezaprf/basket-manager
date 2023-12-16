@@ -61,22 +61,25 @@ func CreateBasket(b *models.Basket) error {
 	return result.Error
 }
 
-func GetBaskets() ([]models.Basket, error) {
+func GetBaskets(userID uint) ([]models.Basket, error) {
 	baskets := []models.Basket{}
-	result := db.Find(&baskets)
+	result := db.Where("user_id = ?", userID).Find(&baskets)
 	return baskets, result.Error
 }
 func Getbasket(b *models.Basket) error {
-	result := db.First(b)
+	result := db.Where("user_id = ?", b.UserID).First(b)
 	return result.Error
 }
 
 func DeleteBasket(b *models.Basket) (bool, error) {
-	result := db.Delete(b)
+	result := db.Where("user_id = ?", b.UserID).Delete(b)
 	return result.RowsAffected > 0, result.Error
 
 }
 func UpdateBasket(b *models.Basket, values any) (bool, error) {
-	result := db.Model(b).Where("state = ?", false).Updates(values)
+	result := db.Model(b).
+		Where("state = ?", false).
+		Where("user_id = ?", b.UserID).
+		Updates(values)
 	return result.RowsAffected > 0, result.Error
 }

@@ -14,8 +14,8 @@ type Basket struct {
 	State     bool      `json:"state" jsonFormat:"COMPLETED,PENDING"`
 
 	// Foreign key to User
-	UserID uint
-	User   User `gorm:"foreignKey:UserID"`
+	UserID uint `json:"-"`
+	User   User `gorm:"foreignKey:UserID" json:"-"`
 }
 
 // MarshalJSON customizes the JSON marshaling for the Basket struct.
@@ -46,6 +46,7 @@ func (b *Basket) UnmarshalJSON(data []byte) error {
 	}
 
 	if err := json.Unmarshal(data, &aux); err != nil {
+		b.State = aux.State == "COMPLETED"
 		return err
 	}
 
