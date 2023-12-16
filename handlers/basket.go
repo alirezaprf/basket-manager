@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"shoplist/db"
 	"shoplist/middlewares"
@@ -28,6 +29,18 @@ func isValidJSON(s string) bool {
 	return json.Unmarshal([]byte(s), &js) == nil
 }
 
+func getUidofJWT(c echo.Context) (uint, error) {
+	user := c.Get("user").(*jwt.Token)
+
+	claims := user.Claims.(*middlewares.JwtCustomClaim)
+	uid := claims.UserId
+
+	if user.Valid {
+		return uid, nil
+	}
+	return 0, errors.New("User Not Valid")
+}
+
 // BasketRouter os responsible to bind everey api endpoint related to /basket
 func BasketRouter(router *echo.Echo) {
 	basket_group := router.Group("/basket")
@@ -42,11 +55,11 @@ func BasketRouter(router *echo.Echo) {
 }
 
 func get_baskets(c echo.Context) error {
-	user := c.Get("user").(*jwt.Token)
-	claims := user.Claims.(*middlewares.JwtCustomClaim)
-	uid := claims.UserId
-	
-	return c.String(200, strconv.FormatUint(uint64(uid), 10))
+	uid, err := getUidofJWT(c)
+	if err != nil {
+		return echo.ErrUnauthorized
+	}
+	uid = uid + uid
 	baskets, err := db.GetBaskets()
 	if err != nil {
 		return c.String(http.StatusInternalServerError, err.Error())

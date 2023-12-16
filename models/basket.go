@@ -12,7 +12,10 @@ type Basket struct {
 	UpdatedAt time.Time `json:"updated_at"`
 	Data      string    `gorm:"type:jsonb;size:2048;default:{}" json:"data"`
 	State     bool      `json:"state" jsonFormat:"COMPLETED,PENDING"`
-	User      User      //`json:"-"`
+
+	// Foreign key to User
+	UserID uint
+	User   User `gorm:"foreignKey:UserID"`
 }
 
 // MarshalJSON customizes the JSON marshaling for the Basket struct.

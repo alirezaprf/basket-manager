@@ -2,7 +2,6 @@ package main
 
 import (
 	"shoplist/db"
-	"shoplist/handlers"
 )
 
 func main() {
@@ -19,5 +18,5 @@ func main() {
 	// }
 	// fmt.Println("--------------------------------------")
 
-	handlers.ServerStart()
+	// handlers.ServerStart()
 }

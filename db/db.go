@@ -31,13 +31,14 @@ func Init() {
 
 	if err := db.AutoMigrate(&models.Basket{}); err != nil {
 		fmt.Println("Basket Migration Failed")
+		panic(err.Error())
 	}
 }
 func CrateUser(u *models.User) error {
 	result := db.Create(u)
 	return result.Error
 }
-func ValidateUser(username, password string ,user *models.User) (bool, error) {
+func ValidateUser(username, password string, user *models.User) (bool, error) {
 	// Retrieve the user by username
 	result := db.Where("username = ?", username).First(user)
 	if result.Error != nil {
