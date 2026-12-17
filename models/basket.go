@@ -2,9 +2,9 @@ package models
 
 import (
 	"encoding/json"
+	"errors"
 	"time"
 )
-
 
 type Basket struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
@@ -46,10 +46,12 @@ func (b *Basket) UnmarshalJSON(data []byte) error {
 	}
 
 	if err := json.Unmarshal(data, &aux); err != nil {
-		b.State = aux.State == "COMPLETED"
 		return err
 	}
 
+	if aux.State != "" && aux.State != "PENDING" && aux.State != "COMPLETED" {
+		return errors.New("unknown basket state")
+	}
 	b.State = aux.State == "COMPLETED"
 	return nil
 }

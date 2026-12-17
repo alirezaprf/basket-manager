@@ -2,14 +2,20 @@ package handlers
 
 import (
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
 )
 
-func ServerStart() {
+func NewRouter() *echo.Echo {
 	router := echo.New()
+	router.Use(middleware.BodyLimit("64K"))
 
 	AuthRouter(router)
 	BasketRouter(router)
-	
-	// router.Run("localhost:8080")
-	router.Start("0.0.0.0:1323")
+
+	return router
+}
+
+func ServerStart() {
+	router := NewRouter()
+	router.Logger.Fatal(router.Start("127.0.0.1:1323"))
 }

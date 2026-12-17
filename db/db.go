@@ -1,13 +1,14 @@
 package db
 
 import (
-	"os"
 	"fmt"
+	"os"
 	"shoplist/models"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	glogger "gorm.io/gorm/logger"
 )
 
@@ -23,7 +24,7 @@ func Init() {
 	if db_err != nil {
 		panic("failed to connect database")
 	}
-	fmt.Println("DB Connected Succesfuly")
+	fmt.Println("Connected to PostgreSQL")
 
 	if err := db.AutoMigrate(&models.User{}); err != nil {
 		panic("User Migration Failed")
@@ -34,7 +35,7 @@ func Init() {
 		panic(err.Error())
 	}
 }
-func CrateUser(u *models.User) error {
+func CreateUser(u *models.User) error {
 	result := db.Create(u)
 	return result.Error
 }
@@ -66,7 +67,7 @@ func GetBaskets(userID uint) ([]models.Basket, error) {
 	result := db.Where("user_id = ?", userID).Find(&baskets)
 	return baskets, result.Error
 }
-func Getbasket(b *models.Basket) error {
+func GetBasket(b *models.Basket) error {
 	result := db.Where("user_id = ?", b.UserID).First(b)
 	return result.Error
 }
@@ -76,8 +77,8 @@ func DeleteBasket(b *models.Basket) (bool, error) {
 	return result.RowsAffected > 0, result.Error
 
 }
-func UpdateBasket(b *models.Basket, values any) (bool, error) {
-	result := db.Model(b).
+func UpdateBasket(b *models.Basket, values map[string]any) (bool, error) {
+	result := db.Model(b).Clauses(clause.Returning{}).
 		Where("state = ?", false).
 		Where("user_id = ?", b.UserID).
 		Updates(values)

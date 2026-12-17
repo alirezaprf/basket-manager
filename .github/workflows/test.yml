@@ -1,0 +1,24 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - name: Test two accounts against a fresh PostgreSQL instance
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export BASKET_JWT_SECRET="$(openssl rand -hex 32)"
+          export BASKET_DATABASE_URL="postgres://postgres:${POSTGRES_PASSWORD}@127.0.0.1:55432/basket?sslmode=disable"
+          docker compose up -d --wait
+          BASKET_INTEGRATION=1 go test -count=1 -v ./...

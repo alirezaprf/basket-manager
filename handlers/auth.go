@@ -15,15 +15,15 @@ import (
 func signUp(c echo.Context) error {
 	username := c.FormValue("username")
 	password := c.FormValue("password")
-	err := db.CrateUser(&models.User{
+	if username == "" || password == "" {
+		return echo.ErrBadRequest
+	}
+	err := db.CreateUser(&models.User{
 		Username: username,
 		Password: password,
 	})
 	if err != nil {
-		// if errors.Is(err , gorm.ErrDuplicatedKey) {
 		return c.String(http.StatusConflict, "User already exists")
-		// }
-		// return c.String(500, err.Error())
 	}
 	return c.String(http.StatusOK, "User "+username+" Created")
 }
@@ -31,6 +31,9 @@ func signUp(c echo.Context) error {
 func login(c echo.Context) error {
 	username := c.FormValue("username")
 	password := c.FormValue("password")
+	if username == "" || password == "" {
+		return echo.ErrBadRequest
+	}
 	user := new(models.User)
 	// Throws unauthorized error
 	if valid, err := db.ValidateUser(username, password, user); !valid || err != nil {

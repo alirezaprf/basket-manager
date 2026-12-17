@@ -18,7 +18,7 @@ func default_error(c echo.Context) error {
 	return c.String(http.StatusInternalServerError, "Something went wrong")
 }
 func invalid_json_error(c echo.Context) error {
-	return c.String(http.StatusBadRequest, "Invalid Json Object for data")
+	return c.String(http.StatusBadRequest, "Invalid basket payload")
 }
 
 func isValidJSON(s string) bool {
@@ -41,7 +41,7 @@ func getUidofJWT(c echo.Context) (uint, error) {
 	return 0, errors.New("user not valid")
 }
 
-// BasketRouter os responsible to bind everey api endpoint related to /basket
+// BasketRouter registers the authenticated basket endpoints.
 func BasketRouter(router *echo.Echo) {
 	basket_group := router.Group("/basket")
 
@@ -50,8 +50,8 @@ func BasketRouter(router *echo.Echo) {
 	basket_group.GET("/", get_baskets)         // returns a list of baskets
 	basket_group.POST("/", create_basket)      // creates a new basket
 	basket_group.PATCH("/:id", update_basket)  // updates the given basket
-	basket_group.GET("/:id", get_my_basket)    // reutrns the given basket
-	basket_group.DELETE("/:id", delete_basket) //deletes the given backset
+	basket_group.GET("/:id", get_my_basket)    // returns the given basket
+	basket_group.DELETE("/:id", delete_basket) // deletes the given basket
 }
 
 func get_baskets(c echo.Context) error {
@@ -61,7 +61,7 @@ func get_baskets(c echo.Context) error {
 	}
 	baskets, err := db.GetBaskets(uid)
 	if err != nil {
-		return c.String(http.StatusInternalServerError, err.Error())
+		return default_error(c)
 	}
 	return c.JSON(http.StatusOK, baskets)
 
@@ -73,13 +73,10 @@ func create_basket(c echo.Context) error {
 	if err != nil {
 		return echo.ErrUnauthorized
 	}
-	c.Bind(&b)
-	b.UserID = uid
-
-	if !isValidJSON(b.Data) {
+	if err := c.Bind(&b); err != nil || !isValidJSON(b.Data) {
 		return invalid_json_error(c)
 	}
-
+	b = models.Basket{Data: b.Data, State: b.State, UserID: uid}
 	err = db.CreateBasket(&b)
 	if err != nil {
 		return default_error(c)
@@ -98,26 +95,36 @@ func update_basket(c echo.Context) error {
 	}
 
 	id_param := c.Param("id")
-	id, err := strconv.ParseUint(id_param, 10, 64)
+	id, err := strconv.ParseUint(id_param, 10, strconv.IntSize)
 
-	if err != nil {
+	if err != nil || id == 0 {
 		return c.String(http.StatusBadRequest, "Param Id is missing/invalid")
 	}
-	b := models.Basket{}
-
-	c.Bind(&b)
-	b.UserID = uid
-
-	if !isValidJSON(b.Data) {
+	var changes struct {
+		Data  *string `json:"data"`
+		State *string `json:"state"`
+	}
+	if err := c.Bind(&changes); err != nil {
 		return invalid_json_error(c)
 	}
-
-	b.ID = uint(id)
-
-	updated, err := db.UpdateBasket(&b, map[string]any{
-		"data":  b.Data,
-		"state": b.State,
-	})
+	values := map[string]any{}
+	if changes.Data != nil {
+		if !json.Valid([]byte(*changes.Data)) {
+			return invalid_json_error(c)
+		}
+		values["data"] = *changes.Data
+	}
+	if changes.State != nil {
+		if *changes.State != "PENDING" && *changes.State != "COMPLETED" {
+			return invalid_json_error(c)
+		}
+		values["state"] = *changes.State == "COMPLETED"
+	}
+	if len(values) == 0 {
+		return invalid_json_error(c)
+	}
+	b := models.Basket{ID: uint(id), UserID: uid}
+	updated, err := db.UpdateBasket(&b, values)
 	if err != nil {
 		return default_error(c)
 	}
@@ -138,14 +145,14 @@ func get_my_basket(c echo.Context) error {
 	}
 
 	id_param := c.Param("id")
-	id, err := strconv.ParseUint(id_param, 10, 64)
+	id, err := strconv.ParseUint(id_param, 10, strconv.IntSize)
 
-	if err != nil {
+	if err != nil || id == 0 {
 		return c.String(http.StatusBadRequest, "Param Id is missing/invalid")
 	}
 	b := models.Basket{ID: uint(id), UserID: uid}
 
-	err = db.Getbasket(&b)
+	err = db.GetBasket(&b)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return c.String(http.StatusNotFound, "Not Found")
@@ -161,9 +168,9 @@ func delete_basket(c echo.Context) error {
 	}
 
 	id_param := c.Param("id")
-	id, err := strconv.ParseUint(id_param, 10, 64)
+	id, err := strconv.ParseUint(id_param, 10, strconv.IntSize)
 
-	if err != nil {
+	if err != nil || id == 0 {
 		return c.String(http.StatusBadRequest, "Param Id is missing/invalid")
 	}
 	b := models.Basket{
@@ -179,39 +186,3 @@ func delete_basket(c echo.Context) error {
 		"deleted": deleted,
 	})
 }
-
-// func restricted(c echo.Context) error {
-// user := c.Get("user").(*jwt.Token)
-// claims := user.Claims.(*jwtCustomClaims)
-// uid := claims.UserId
-// 	return c.String(http.StatusOK, "Welcome ")
-// }
-
-// func main() {
-// 	e := echo.New()
-
-// 	// Middleware
-// 	e.Use(middleware.Logger())
-// 	e.Use(middleware.Recover())
-
-// 	// Login route
-// 	e.POST("/login", login)
-
-// 	// Unauthenticated route
-// 	e.GET("/", accessible)
-
-// 	// Restricted group
-// 	r := e.Group("/restricted")
-
-// 	// Configure middleware with the custom claims type
-// 	config := echojwt.Config{
-// 		NewClaimsFunc: func(c echo.Context) jwt.Claims {
-// 			return new(jwtCustomClaims)
-// 		},
-// 		SigningKey: []byte("secret"),
-// 	}
-// 	r.Use(echojwt.WithConfig(config))
-// 	r.GET("", restricted)
-
-// 	e.Logger.Fatal(e.Start(":1323"))
-// }

@@ -1,1 +1,9 @@
 .vscode/launch.json
+.env
+.env.*
+*.pem
+*.dump
+*.sql
+*.exe
+/shoplist
+*.test
